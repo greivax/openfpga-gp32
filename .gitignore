@@ -1,0 +1,8 @@
+src/fpga/db/
+src/fpga/incremental_db/
+src/fpga/greybox_tmp/
+src/fpga/output_files/
+src/fpga/apf/build_id.v
+*.qws
+*.bak
+output/*.zip

@@ -1,0 +1,21 @@
+GP32 for Analogue Pocket (openFPGA)
+Game Park GP32 / Samsung S3C2400X01 (ARM920T)
+
+Features:
+- 5-stage ARM920T CPU, ARMv4T + Thumb, 16KB I/D caches, full MMU
+- 16/8/4/2/1bpp S3C2400X LCD (native 240x320 rotated 270 deg in Pocket scaler)
+- 4-ch DMA, 5 PWM Timers, INTC, Watchdog, Live BCD RTC, 48 kHz Stereo I2S Audio
+- Direct .fxe/.gxb Quick-Boot + Optional GP32 BIOS (gp32_bios.bin)
+- Read/Write SmartMedia (.smc) sector bridge directly to microSD
+
+Controls:
+  D-Pad  -> GP32 D-Pad
+  A / B  -> GP32 A / B
+  L / R  -> GP32 L / R
+  Start  -> GP32 Start
+  Select -> GP32 Select
+
+Place optional gp32_bios.bin, .fxe/.gxb programs, and .smc images in:
+  /Assets/gp32/common/
+
+Upstream Core: https://github.com/greivax/GP32_MiSTer

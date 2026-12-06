@@ -1,0 +1,34 @@
+{
+    "core": {
+        "magic": "APF_VER_1",
+        "metadata": {
+            "platform_ids": ["gp32"],
+            "shortname": "GP32",
+            "description": "Game Park GP32 (Samsung S3C2400X01 / ARM920T) FPGA Core",
+            "author": "greivax",
+            "url": "https://github.com/greivax/openfpga-gp32",
+            "version": "1.0.0",
+            "date_release": "2026-12-06"
+        },
+        "framework": {
+            "target_product": "Analogue Pocket",
+            "version_required": "1.1",
+            "sleep_supported": false,
+            "dock": {
+                "supported": true,
+                "analog_output": false
+            },
+            "hardware": {
+                "link_port": false,
+                "cartridge_adapter": -1
+            }
+        },
+        "cores": [
+            {
+                "name": "default",
+                "id": 0,
+                "filename": "bitstream.rbf_r"
+            }
+        ]
+    }
+}

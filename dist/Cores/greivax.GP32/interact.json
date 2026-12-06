@@ -1,0 +1,83 @@
+{
+    "interact": {
+        "magic": "APF_VER_1",
+        "variables": [
+            {
+                "name": "Soft Reset",
+                "id": 1,
+                "type": "action",
+                "enabled": true,
+                "address": "0x40000000",
+                "value": 1
+            },
+            {
+                "name": "Cold Reset (Boot BIOS)",
+                "id": 2,
+                "type": "action",
+                "enabled": true,
+                "address": "0x40000004",
+                "value": 1
+            },
+            {
+                "name": "SDRAM Size",
+                "id": 10,
+                "type": "list",
+                "enabled": true,
+                "address": "0x40000008",
+                "persist": true,
+                "defaultval": 0,
+                "options": [
+                    {
+                        "name": "8 MB (Standard)",
+                        "value": 0
+                    },
+                    {
+                        "name": "32 MB (Expanded)",
+                        "value": 1
+                    }
+                ]
+            },
+            {
+                "name": "FXE/GXB Quick-Boot",
+                "id": 11,
+                "type": "check",
+                "enabled": true,
+                "address": "0x4000000C",
+                "persist": true,
+                "defaultval": 1,
+                "value": 1
+            },
+            {
+                "name": "Use BIOS ROM with FXE",
+                "id": 12,
+                "type": "check",
+                "enabled": true,
+                "address": "0x40000010",
+                "persist": true,
+                "defaultval": 0,
+                "value": 1
+            },
+            {
+                "name": "CPU Turbo (66.67 MHz)",
+                "id": 13,
+                "type": "check",
+                "enabled": true,
+                "address": "0x40000014",
+                "persist": true,
+                "defaultval": 0,
+                "value": 1
+            },
+            {
+                "name": "Mute Audio",
+                "id": 14,
+                "type": "check",
+                "enabled": true,
+                "address": "0x40000018",
+                "persist": true,
+                "defaultval": 0,
+                "value": 1
+            }
+        ],
+        "messages": []
+    }
+}

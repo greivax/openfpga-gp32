@@ -1,0 +1,3 @@
+[submodule "src/fpga/core/gp32_mister"]
+	path = src/fpga/core/gp32_mister
+	url = https://github.com/greivax/GP32_MiSTer.git
