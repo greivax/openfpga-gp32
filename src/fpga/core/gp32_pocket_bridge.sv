@@ -97,13 +97,13 @@ module gp32_pocket_bridge (
     always_ff @(posedge clk_74a) begin
         if (bridge_wr && (bridge_addr[31:8] == 24'h4000_00)) begin
             case (bridge_addr[7:0])
-                8'h00: soft_rst_tog_74  <= ~soft_rst_tog_74; // Action: Soft Reset
-                8'h04: cold_rst_tog_74  <= ~cold_rst_tog_74; // Action: Cold Reset (Boot BIOS)
-                8'h08: reg_ram_32mb     <= bridge_wr_data[0];
-                8'h0C: reg_quick_boot   <= bridge_wr_data[0];
-                8'h10: reg_fxe_bios_rom <= bridge_wr_data[0];
-                8'h14: reg_cpu_turbo    <= bridge_wr_data[0];
-                8'h18: reg_audio_mute   <= bridge_wr_data[0];
+                8'h00: if (bridge_wr_data != 32'd0) soft_rst_tog_74 <= ~soft_rst_tog_74; // Action: Soft Reset
+                8'h04: if (bridge_wr_data != 32'd0) cold_rst_tog_74 <= ~cold_rst_tog_74; // Action: Cold Reset (Boot BIOS)
+                8'h08: reg_ram_32mb     <= (bridge_wr_data != 32'd0);
+                8'h0C: reg_quick_boot   <= (bridge_wr_data != 32'd0);
+                8'h10: reg_fxe_bios_rom <= (bridge_wr_data != 32'd0);
+                8'h14: reg_cpu_turbo    <= (bridge_wr_data != 32'd0);
+                8'h18: reg_audio_mute   <= (bridge_wr_data != 32'd0);
                 default: ;
             endcase
         end
@@ -125,13 +125,16 @@ module gp32_pocket_bridge (
     logic       srst_s0, srst_s1, srst_prev;
     logic       crst_s0, crst_s1, crst_prev;
     logic [5:0] srst_cnt, crst_cnt;
+    logic       ui_soft_reset_r, ui_cold_reset_r;
 
     always_ff @(posedge clk_sys) begin
         if (rst_sys) begin
-            cfg_s0    <= 5'b00010; // quick_boot=1 default
-            cfg_s1    <= 5'b00010;
-            srst_s0   <= 1'b0; srst_s1 <= 1'b0; srst_prev <= 1'b0; srst_cnt <= 6'd0;
-            crst_s0   <= 1'b0; crst_s1 <= 1'b0; crst_prev <= 1'b0; crst_cnt <= 6'd0;
+            cfg_s0          <= 5'b00010; // quick_boot=1 default
+            cfg_s1          <= 5'b00010;
+            srst_s0         <= 1'b0; srst_s1 <= 1'b0; srst_prev <= 1'b0; srst_cnt <= 6'd0;
+            crst_s0         <= 1'b0; crst_s1 <= 1'b0; crst_prev <= 1'b0; crst_cnt <= 6'd0;
+            ui_soft_reset_r <= 1'b0;
+            ui_cold_reset_r <= 1'b0;
         end else begin
             cfg_s0 <= {reg_audio_mute, reg_cpu_turbo, reg_fxe_bios_rom, reg_quick_boot, reg_ram_32mb};
             cfg_s1 <= cfg_s0;
@@ -139,14 +142,28 @@ module gp32_pocket_bridge (
             srst_s0   <= soft_rst_tog_74;
             srst_s1   <= srst_s0;
             srst_prev <= srst_s1;
-            if (srst_s1 != srst_prev) srst_cnt <= 6'd32;
-            else if (srst_cnt != 6'd0) srst_cnt <= srst_cnt - 6'd1;
+            if (srst_s1 != srst_prev) begin
+                srst_cnt        <= 6'd32;
+                ui_soft_reset_r <= 1'b1;
+            end else if (srst_cnt != 6'd0) begin
+                srst_cnt        <= srst_cnt - 6'd1;
+                ui_soft_reset_r <= (srst_cnt != 6'd1);
+            end else begin
+                ui_soft_reset_r <= 1'b0;
+            end
 
             crst_s0   <= cold_rst_tog_74;
             crst_s1   <= crst_s0;
             crst_prev <= crst_s1;
-            if (crst_s1 != crst_prev) crst_cnt <= 6'd32;
-            else if (crst_cnt != 6'd0) crst_cnt <= crst_cnt - 6'd1;
+            if (crst_s1 != crst_prev) begin
+                crst_cnt        <= 6'd32;
+                ui_cold_reset_r <= 1'b1;
+            end else if (crst_cnt != 6'd0) begin
+                crst_cnt        <= crst_cnt - 6'd1;
+                ui_cold_reset_r <= (crst_cnt != 6'd1);
+            end else begin
+                ui_cold_reset_r <= 1'b0;
+            end
         end
     end
 
@@ -155,8 +172,8 @@ module gp32_pocket_bridge (
     assign cfg_fxe_bios_rom = cfg_s1[2];
     assign dbg_cpu_turbo    = cfg_s1[3];
     assign dbg_audio_mute   = cfg_s1[4];
-    assign ui_soft_reset    = (srst_cnt != 6'd0);
-    assign ui_cold_reset    = (crst_cnt != 6'd0);
+    assign ui_soft_reset    = ui_soft_reset_r;
+    assign ui_cold_reset    = ui_cold_reset_r;
 
     // =========================================================================
     // 2. Real-Time Clock Bridge (clk_74a -> clk_sys)

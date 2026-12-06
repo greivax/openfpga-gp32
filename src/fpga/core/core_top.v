@@ -481,19 +481,26 @@ module core_top (
 
     assign dram_dqm = {sdram_dqmh, sdram_dqml};
 
+    // Glitch-free registered system reset in clk_sys (feeds gp32_clkgen async-assert synchronizer)
+    reg gp32_rst_in_r = 1'b1;
+    always @(posedge clk_sys) begin
+        gp32_rst_in_r <= ~reset_n_sys | ui_soft_reset;
+    end
+
     gp32_top #(
-        .SDRAM_INIT_WAIT  ( 13334 ),  // 200.0 us at 66.6667 MHz
-        .SDRAM_REFRESH    ( 520 ),    // 7.80 us at 66.6667 MHz
-        .RTC_TICK_DIV     ( 520833 ), // 66.6667 MHz / 128 Hz
-        .USE_ARM9         ( 1'b1 ),
-        .ENABLE_IRAM_4000 ( 1'b0 ),   // Real S3C2400X01 Bank 0 alias
-        .CLK_SYS_66M      ( 1'b1 ),   // 66.6667 MHz NCO & /10 ce_pix
-        .NO_ROT_FB        ( 1'b1 ),   // 2-line ping-pong 240x320 streamer (rotated 270 deg in Pocket scaler)
-        .ENABLE_DBG_OSD   ( 1'b0 )    // Bypass MiSTer 320x240 HUD
+        .SDRAM_INIT_WAIT     ( 13334 ),  // 200.0 us at 66.6667 MHz
+        .SDRAM_REFRESH       ( 520 ),    // 7.80 us at 66.6667 MHz
+        .RTC_TICK_DIV        ( 520833 ), // 66.6667 MHz / 128 Hz
+        .USE_ARM9            ( 1'b1 ),
+        .ENABLE_IRAM_4000    ( 1'b0 ),   // Real S3C2400X01 Bank 0 alias
+        .CLK_SYS_66M         ( 1'b1 ),   // 66.6667 MHz NCO & /10 ce_pix
+        .NO_ROT_FB           ( 1'b1 ),   // 2-line ping-pong 240x320 streamer (rotated 270 deg in Pocket scaler)
+        .ENABLE_DBG_OSD      ( 1'b0 ),   // Bypass MiSTer 320x240 HUD
+        .COLD_RST_KEEPS_BIOS ( 1'b1 )    // "Cold Reset (Boot BIOS)" clears FXE override while preserving loaded BIOS
     ) u_gp32 (
         .clk_sys          ( clk_sys ),
         .rst_mem_in       ( rst_mem_sys ),
-        .rst_in           ( ~reset_n_sys | ui_soft_reset ),
+        .rst_in           ( gp32_rst_in_r ),
 
         .cfg_ram_32mb     ( cfg_ram_32mb ),
         .cfg_rot_mode     ( 2'b01 ),
