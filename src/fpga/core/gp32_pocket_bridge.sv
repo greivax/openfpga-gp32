@@ -492,16 +492,19 @@ module gp32_pocket_bridge (
     end
 
     // Datatable scanner in clk_74a: finds Slot 2 size on dataslot_allcomplete, or updates on dataslot_update
+    // NOTE: mf_datatable (altsyncram) has outdata_reg_a = "CLOCK0" -> 2-cycle read latency (W1 + W2)!
     typedef enum logic [2:0] {
         DT_IDLE,
-        DT_READ_ID_WAIT,
+        DT_READ_ID_W1,
+        DT_READ_ID_W2,
         DT_CHECK_ID,
-        DT_READ_SZ_WAIT,
+        DT_READ_SZ_W1,
+        DT_READ_SZ_W2,
         DT_CAPTURE_SZ
     } dt_state_t;
 
     dt_state_t   dt_state       = DT_IDLE;
-    logic [3:0]  dt_idx         = 4'd0;
+    logic [4:0]  dt_idx         = 5'd0;
     logic [31:0] smc_size_74    = 32'd0;
     logic        smc_mnt_tog_74 = 1'b0;
     logic        ds_upd_prev_74 = 1'b0;
@@ -518,28 +521,35 @@ module gp32_pocket_bridge (
                 DT_IDLE: begin
                     datatable_addr <= 10'd0;
                     if (dataslot_allcomplete && !ds_all_prev_74) begin
-                        dt_idx         <= 4'd0;
+                        dt_idx         <= 5'd0;
                         datatable_addr <= 10'd0;
-                        dt_state       <= DT_READ_ID_WAIT;
+                        dt_state       <= DT_READ_ID_W1;
                     end
                 end
-                DT_READ_ID_WAIT: begin
-                    // 1-cycle BRAM read latency
+                DT_READ_ID_W1: begin
+                    // Cycle 1: mf_datatable input address register latches datatable_addr
+                    dt_state <= DT_READ_ID_W2;
+                end
+                DT_READ_ID_W2: begin
+                    // Cycle 2: mf_datatable outdata_reg_a latches q_a
                     dt_state <= DT_CHECK_ID;
                 end
                 DT_CHECK_ID: begin
                     if (datatable_q[15:0] == 16'd2) begin
-                        datatable_addr <= {5'd0, dt_idx, 1'b1};
-                        dt_state       <= DT_READ_SZ_WAIT;
-                    end else if (dt_idx == 4'd7) begin
+                        datatable_addr <= {4'd0, dt_idx, 1'b1};
+                        dt_state       <= DT_READ_SZ_W1;
+                    end else if (dt_idx == 5'd31) begin
                         dt_state <= DT_IDLE;
                     end else begin
-                        dt_idx         <= dt_idx + 4'd1;
-                        datatable_addr <= {5'd0, dt_idx + 4'd1, 1'b0};
-                        dt_state       <= DT_READ_ID_WAIT;
+                        dt_idx         <= dt_idx + 5'd1;
+                        datatable_addr <= {4'd0, dt_idx + 5'd1, 1'b0};
+                        dt_state       <= DT_READ_ID_W1;
                     end
                 end
-                DT_READ_SZ_WAIT: begin
+                DT_READ_SZ_W1: begin
+                    dt_state <= DT_READ_SZ_W2;
+                end
+                DT_READ_SZ_W2: begin
                     dt_state <= DT_CAPTURE_SZ;
                 end
                 DT_CAPTURE_SZ: begin

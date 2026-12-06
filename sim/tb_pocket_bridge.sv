@@ -108,10 +108,12 @@ module tb_pocket_bridge;
         .audio_dac  (audio_dac)
     );
 
-    // Behavioral datatable BRAM (1-cycle read latency)
-    logic [31:0] dt_mem [0:15];
+    // Behavioral mf_datatable BRAM (EXACT 2-cycle read latency: address_reg + outdata_reg_a = "CLOCK0")
+    logic [31:0] dt_mem [0:63];
+    logic [31:0] dt_q_pipe;
     always_ff @(posedge clk_74a) begin
-        datatable_q <= dt_mem[datatable_addr[3:0]];
+        dt_q_pipe   <= dt_mem[datatable_addr[5:0]];
+        datatable_q <= dt_q_pipe;
     end
 
     // Capture ioctl writes with simulated 2-cycle SDRAM backpressure (ioctl_wait)
@@ -205,7 +207,7 @@ module tb_pocket_bridge;
         rtc_valid = 1'b0; rtc_date_bcd = 32'h2026_1206; rtc_time_bcd = 32'h0014_3559;
         sd_lba = 32'd0; sd_rd = 1'b0; sd_wr = 1'b0;
 
-        for (i = 0; i < 16; i = i + 1) dt_mem[i] = 32'd0;
+        for (i = 0; i < 64; i = i + 1) dt_mem[i] = 32'd0;
         // Datatable: Entry 0 = Slot 0 (BIOS 16B), Entry 1 = Slot 1 (FXE 16B), Entry 2 = Slot 2 (SMC 16MB)
         dt_mem[0] = 32'd0; dt_mem[1] = 32'd16;
         dt_mem[2] = 32'd1; dt_mem[3] = 32'd16;
@@ -323,7 +325,18 @@ module tb_pocket_bridge;
         repeat (4) @(posedge clk_74a);
         target_dataslot_done <= 1'b0;
         while (sd_ack) @(posedge clk_sys);
-        $display("  PASS: SmartMedia 512B Read (LBA 5) & Write (LBA 7) verified byte-for-byte!");
+        // 3c: Runtime SmartMedia hot-swap via 0x008A (dataslot_update, e.g. 32 MB card)
+        seen_mount = 1'b0;
+        @(posedge clk_74a);
+        dataslot_update      <= 1'b1;
+        dataslot_update_id   <= 16'd2;
+        dataslot_update_size <= 32'h0200_0000; // 32 MB
+        @(posedge clk_74a);
+        dataslot_update      <= 1'b0;
+        repeat (20) @(posedge clk_sys);
+        if (!seen_mount || img_size !== 64'h0200_0000)
+            $fatal(1, "SMC hot-swap (0x008A) failed: seen=%0d size=%h", seen_mount, img_size);
+        $display("  PASS: SmartMedia 2-cycle datatable mount, 512B R/W, and 0x008A hot-swap verified!");
 
         // TEST 4: I2S Audio Clocking
         if (lrck_edges < 2) $fatal(1, "Audio LRCK did not toggle (edges=%0d)", lrck_edges);
