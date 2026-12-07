@@ -5,4 +5,5 @@ src/fpga/output_files/
 src/fpga/apf/build_id.v
 *.qws
 *.bak
+*.vvp
 output/*.zip
